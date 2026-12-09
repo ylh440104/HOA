@@ -77,9 +77,18 @@ jobs:
             sh "$D2J" --force -o "/tmp/adapter_$i.jar" "$dex" > "/tmp/d2j_$i.log" 2>&1 || {
               echo "dex2jar failed for $dex"; tail -30 "/tmp/d2j_$i.log"; exit 1;
             }
-            # Drop HOA's own classes: they must come from the Kotlin sources,
-            # not from the dex, otherwise they shadow the patched code.
-            zip -q -d "/tmp/adapter_$i.jar" 'app/hackeris/*' || true
+            # Keep only ArkUI-X's own adapter classes.  The official APK also
+            # bundles androidx/kotlin classes; leaving them in the jar makes
+            # :app:checkDebugDuplicateClasses fail against the real Gradle
+            # dependencies (androidx.core:core etc.).
+            zip -q -d "/tmp/adapter_$i.jar" \
+              'app/hackeris/*' \
+              'android/support/*' \
+              'androidx/*' \
+              'kotlin/*' \
+              'kotlinx/*' \
+              'org/jetbrains/*' \
+              'org/intellij/*' || true
             cp "/tmp/adapter_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
           done
           ls -lh "$GITHUB_WORKSPACE/app/libs"
