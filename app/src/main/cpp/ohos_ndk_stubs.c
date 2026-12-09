@@ -57,12 +57,39 @@ int OH_UdmfRecord_GetPlainText(void *record, char **text) {
     return 0;
 }
 
+/* UTD plain-text descriptor (API 20) */
+void *OH_UdsPlainText_Create(void) { return NULL; }
+void OH_UdsPlainText_Destroy(void *uds) { (void)uds; }
+int OH_UdsPlainText_SetContent(void *uds, const char *content)
+{
+    (void)uds; (void)content;
+    return -1;
+}
+int OH_UdsPlainText_GetContent(void *uds, char **content)
+{
+    (void)uds;
+    if (content) *content = NULL;
+    return -1;
+}
+
 #elif defined(STUB_ACE_NDK)
 /* libace_ndk.z.so (input-event helpers used by game/NDK code) */
 float OH_ArkUI_AxisEvent_GetVerticalAxisValue(void *event) { (void)event; return 0.0f; }
 int32_t OH_ArkUI_UIInputEvent_GetDeviceId(void *event) { (void)event; return 0; }
 int64_t OH_ArkUI_UIInputEvent_GetEventTime(void *event) { (void)event; return 0; }
 int32_t OH_ArkUI_UIInputEvent_GetToolType(void *event) { (void)event; return 0; }
+/* XComponent input callbacks (API 20) */
+int32_t OH_NativeXComponent_GetTouchEventSourceType(void *component, void *event, int32_t *sourceType)
+{
+    (void)component; (void)event;
+    if (sourceType) *sourceType = 0;
+    return 0;
+}
+int32_t OH_NativeXComponent_RegisterUIInputEventCallback(void *component, void *callback, void *data, int32_t type)
+{
+    (void)component; (void)callback; (void)data; (void)type;
+    return -1;
+}
 
 #elif defined(STUB_HIDEBUG)
 /* libohhidebug.so */

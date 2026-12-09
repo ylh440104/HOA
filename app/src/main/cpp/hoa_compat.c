@@ -34,3 +34,43 @@ __attribute__((weak)) int __fd_chk(int fd)
 {
     return fd;
 }
+
+/* ---------------------------------------------------------------------------
+ * libpasteboard (API 20 API surface)
+ *
+ * The prebuilt libpasteboard.so shipped in the official APK only exports the
+ * older pasteboard API.  libentry.so imports these newer entry points, so
+ * dlopen() failed with:
+ *   cannot locate symbol "OH_Pasteboard_Create" referenced by libentry.so
+ * The symbols are provided here (weak) so they resolve globally.
+ * Create returns NULL, i.e. "clipboard unavailable", which callers handle.
+ * ------------------------------------------------------------------------- */
+
+__attribute__((weak)) void *OH_Pasteboard_Create(void)
+{
+    return NULL;
+}
+
+__attribute__((weak)) void OH_Pasteboard_Destroy(void *pasteboard)
+{
+    (void)pasteboard;
+}
+
+__attribute__((weak)) int OH_Pasteboard_SetData(void *pasteboard, void *data)
+{
+    (void)pasteboard; (void)data;
+    return -1;
+}
+
+__attribute__((weak)) int OH_Pasteboard_GetData(void *pasteboard, void **data)
+{
+    (void)pasteboard;
+    if (data) *data = NULL;
+    return -1;
+}
+
+__attribute__((weak)) int OH_Pasteboard_HasType(void *pasteboard, const char *type)
+{
+    (void)pasteboard; (void)type;
+    return 0;
+}
