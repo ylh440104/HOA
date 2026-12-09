@@ -77,6 +77,14 @@ jobs:
           bash app/src/main/cpp/build_musl_bridge.sh
           ls -l app/src/main/jniLibs/arm64-v8a/libb.so
 
+      - name: Overlay local ArkUI prebuilt assets
+        run: |
+          if [ -d prebuilt/arkui ]; then
+            mkdir -p app/src/main/assets/sys/systemres/abc app/src/main/assets/sys/stub/arm64-v8a
+            cp -v prebuilt/arkui/*.abc app/src/main/assets/sys/systemres/abc/ 2>/dev/null || true
+            cp -v prebuilt/arkui/stub.an app/src/main/assets/sys/stub/arm64-v8a/ 2>/dev/null || true
+          fi
+
       - name: Build ArkUI-X adapter jar from official APK
         run: |
           set -e
