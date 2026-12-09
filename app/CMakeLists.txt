@@ -121,16 +121,6 @@ set_target_properties(hoa_paste PROPERTIES
     LINK_FLAGS "-Wl,-soname,libhoapastebd.so -nostartfiles -nostdlib"
 )
 
-# libhh.so — extra libc symbols (atexit, __fd_chk) for the prebuilt libb.so.
-# The workflow patches libb.so's DT_NEEDED "libdl.so" -> "libhh.so" (same
-# byte length) so these symbols are inside libb's dependency closure and
-# therefore visible to every HAP .so that depends on libb.
-add_library(hh SHARED src/main/cpp/hoa_compat.c)
-set_target_properties(hh PROPERTIES
-    OUTPUT_NAME "hh"
-    LINK_FLAGS "-Wl,-soname,libhh.so"
-)
-
 # libfileshare.so — minimal @ohos.fileshare NAPI module (OperationMode).
 add_library(fileshare SHARED src/main/cpp/fileshare_napi.c)
 set_target_properties(fileshare PROPERTIES
@@ -144,6 +134,13 @@ foreach(hoa_stub_item IN LISTS HOA_OHOS_STUB_LIBS)
     list(GET hoa_stub_pair 0 hoa_stub_lib)
     list(GET hoa_stub_pair 1 hoa_stub_macro)
     string(REPLACE "." "_" hoa_stub_target "${hoa_stub_lib}")
+    add_library(ohos_stub_${hoa_stub_target} SHARED src/main/cpp/ohos_ndk_stubs.c)
+    target_compile_definitions(ohos_stub_${hoa_stub_target} PRIVATE ${hoa_stub_macro})
+    set_target_properties(ohos_stub_${hoa_stub_target} PROPERTIES
+        OUTPUT_NAME "${hoa_stub_lib}"
+        LINK_FLAGS "-Wl,-soname,lib${hoa_stub_lib}.so -nostartfiles -nostdlib"
+    )
+endforeach()   string(REPLACE "." "_" hoa_stub_target "${hoa_stub_lib}")
     add_library(ohos_stub_${hoa_stub_target} SHARED src/main/cpp/ohos_ndk_stubs.c)
     target_compile_definitions(ohos_stub_${hoa_stub_target} PRIVATE ${hoa_stub_macro})
     set_target_properties(ohos_stub_${hoa_stub_target} PROPERTIES

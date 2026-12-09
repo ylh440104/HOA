@@ -55,19 +55,15 @@ jobs:
           print('extracted', n, 'prebuilt .so files (skipped CMake-built stubs)')
           PY
 
-      - name: Patch libb.so DT_NEEDED
+      - name: Build musl bridge (libb.so)
         run: |
-          python3 - <<'PY'
-          import os
-          p = 'app/src/main/jniLibs/arm64-v8a/libb.so'
-          data = bytearray(open(p, 'rb').read())
-          old = b'libdl.so\x00'
-          new = b'libhh.so\x00'
-          count = data.count(old)
-          data = data.replace(old, new)
-          open(p, 'wb').write(data)
-          print('patched libb.so DT_NEEDED libdl.so -> libhh.so:', count)
-          PY
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          git clone --depth 1 -b hoa https://github.com/harmony-on-android/third_party_musl.git /tmp/hoa-musl
+          export ANDROID_NDK_HOME="$SDK/ndk/28.2.13676358"
+          export MUSL=/tmp/hoa-musl
+          bash app/src/main/cpp/build_musl_bridge.sh
+          ls -l app/src/main/jniLibs/arm64-v8a/libb.so
 
       - name: Build ArkUI-X adapter jar from official APK
         run: |

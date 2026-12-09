@@ -22,30 +22,15 @@
  * libraries keep failing with "cannot locate symbol atexit".
  */
 
-#define HOA_ATEXIT_MAX 64
-
-static void (*g_hoa_atexit_handlers[HOA_ATEXIT_MAX])(void);
-static int g_hoa_atexit_count = 0;
-
-int hoa_atexit_impl(void (*function)(void))
-{
-    if (function == 0) return -1;
-    if (g_hoa_atexit_count >= HOA_ATEXIT_MAX) return -1;
-    g_hoa_atexit_handlers[g_hoa_atexit_count++] = function;
-    return 0;
-}
-
 /*
- * Export the implementation as the symbol "atexit" from assembly so the C
- * declaration in bionic's headers cannot turn it into a hidden local wrapper
- * (LOCAL HIDDEN atexit + __atexit_handler_wrapper), which kept the symbol out
- * of .dynsym.
+ * NOTE: atexit is NOT defined here on purpose.
+ *
+ * bionic's <stdlib.h> expands atexit() into a hidden local wrapper, and an
+ * assembly alias collides with that wrapper (ld: duplicate symbol atexit).
+ * The real fix lives in the musl bridge: CI rebuilds libb.so from musl
+ * sources, and musl_stubs.c + libb.map export atexit/__fd_chk from there.
+ * libb is in every HAP .so's DT_NEEDED closure, so those symbols resolve.
  */
-__asm__(
-    ".globl atexit\n"
-    ".type atexit, %function\n"
-    "atexit = hoa_atexit_impl\n"
-);
 
 __attribute__((weak)) int __fd_chk(int fd)
 {
@@ -80,6 +65,18 @@ __attribute__((weak)) int OH_Pasteboard_SetData(void *pasteboard, void *data)
 }
 
 __attribute__((weak)) int OH_Pasteboard_GetData(void *pasteboard, void **data)
+{
+    (void)pasteboard;
+    if (data) *data = 0;
+    return -1;
+}
+
+__attribute__((weak)) int OH_Pasteboard_HasType(void *pasteboard, const char *type)
+{
+    (void)pasteboard; (void)type;
+    return 0;
+}
+t OH_Pasteboard_GetData(void *pasteboard, void **data)
 {
     (void)pasteboard;
     if (data) *data = 0;
