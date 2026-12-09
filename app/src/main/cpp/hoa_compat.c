@@ -15,16 +15,21 @@
  * strong definition wins and nothing changes.
  */
 
-#include <stdlib.h>
+/*
+ * Deliberately no <stdlib.h> here: bionic declares atexit() in a way that
+ * turns our definition into a hidden local wrapper (LOCAL HIDDEN atexit +
+ * __atexit_handler_wrapper), so the symbol never reaches .dynsym and HAP
+ * libraries keep failing with "cannot locate symbol atexit".
+ */
 
 #define HOA_ATEXIT_MAX 64
 
 static void (*g_hoa_atexit_handlers[HOA_ATEXIT_MAX])(void);
 static int g_hoa_atexit_count = 0;
 
-__attribute__((weak)) int atexit(void (*function)(void))
+__attribute__((weak, visibility("default"))) int atexit(void (*function)(void))
 {
-    if (function == NULL) return -1;
+    if (function == 0) return -1;
     if (g_hoa_atexit_count >= HOA_ATEXIT_MAX) return -1;
     g_hoa_atexit_handlers[g_hoa_atexit_count++] = function;
     return 0;
@@ -48,7 +53,7 @@ __attribute__((weak)) int __fd_chk(int fd)
 
 __attribute__((weak)) void *OH_Pasteboard_Create(void)
 {
-    return NULL;
+    return 0;
 }
 
 __attribute__((weak)) void OH_Pasteboard_Destroy(void *pasteboard)
@@ -65,7 +70,7 @@ __attribute__((weak)) int OH_Pasteboard_SetData(void *pasteboard, void *data)
 __attribute__((weak)) int OH_Pasteboard_GetData(void *pasteboard, void **data)
 {
     (void)pasteboard;
-    if (data) *data = NULL;
+    if (data) *data = 0;
     return -1;
 }
 
