@@ -96,10 +96,38 @@ jobs:
       - name: Configure SDK path
         run: echo "sdk.dir=${ANDROID_HOME:-/usr/local/lib/android/sdk}" > local.properties
 
+      - name: Configure Gradle mirrors
+        run: |
+          python3 - <<'PY'
+          import os
+          gradle_dir = os.path.expanduser('~/.gradle')
+          os.makedirs(gradle_dir, exist_ok=True)
+          init = """settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                  maven { url 'https://maven.aliyun.com/repository/public' }
+                  gradlePluginPortal()
+                  google()
+              }
+          }
+          allprojects {
+              repositories {
+                  maven { url 'https://maven.aliyun.com/repository/google' }
+                  maven { url 'https://maven.aliyun.com/repository/public' }
+                  google()
+                  mavenCentral()
+              }
+          }
+          """
+          open(os.path.join(gradle_dir, 'init.gradle'), 'w').write(init)
+          print('init.gradle written')
+          PY
+
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace || \
+            ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
