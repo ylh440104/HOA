@@ -58,6 +58,32 @@ jobs:
           print('extracted', n, 'prebuilt .so files (skipped CMake-built stubs)')
           PY
 
+      - name: Build ArkUI-X adapter jar from official APK
+        run: |
+          set -e
+          cd /tmp
+          curl -L --retry 3 -o dex-tools.zip \
+            https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip
+          unzip -q dex-tools.zip
+          D2J="$(find /tmp -maxdepth 2 -name d2j-dex2jar.sh | head -1)"
+          chmod +x "$(dirname "$D2J")"/*.sh
+          mkdir -p /tmp/apkdex
+          cd /tmp/apkdex
+          unzip -o -q /tmp/hoa-official.apk 'classes*.dex'
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
+          i=0
+          for dex in classes*.dex; do
+            i=$((i+1))
+            sh "$D2J" --force -o "/tmp/adapter_$i.jar" "$dex" > "/tmp/d2j_$i.log" 2>&1 || {
+              echo "dex2jar failed for $dex"; tail -30 "/tmp/d2j_$i.log"; exit 1;
+            }
+            # Drop HOA's own classes: they must come from the Kotlin sources,
+            # not from the dex, otherwise they shadow the patched code.
+            zip -q -d "/tmp/adapter_$i.jar" 'app/hackeris/*' || true
+            cp "/tmp/adapter_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
+          done
+          ls -lh "$GITHUB_WORKSPACE/app/libs"
+
       - name: Configure SDK path
         run: echo "sdk.dir=${ANDROID_HOME:-/usr/local/lib/android/sdk}" > local.properties
 
