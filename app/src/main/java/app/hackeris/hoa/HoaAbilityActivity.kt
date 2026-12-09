@@ -430,4 +430,3 @@ open class HoaAbilityActivity : StageActivity() {
         private const val TAG = "HOA.Ability"
     }
 }
-}
