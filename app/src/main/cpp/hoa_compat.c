@@ -27,13 +27,25 @@
 static void (*g_hoa_atexit_handlers[HOA_ATEXIT_MAX])(void);
 static int g_hoa_atexit_count = 0;
 
-__attribute__((weak, visibility("default"))) int atexit(void (*function)(void))
+int hoa_atexit_impl(void (*function)(void))
 {
     if (function == 0) return -1;
     if (g_hoa_atexit_count >= HOA_ATEXIT_MAX) return -1;
     g_hoa_atexit_handlers[g_hoa_atexit_count++] = function;
     return 0;
 }
+
+/*
+ * Export the implementation as the symbol "atexit" from assembly so the C
+ * declaration in bionic's headers cannot turn it into a hidden local wrapper
+ * (LOCAL HIDDEN atexit + __atexit_handler_wrapper), which kept the symbol out
+ * of .dynsym.
+ */
+__asm__(
+    ".globl atexit\n"
+    ".type atexit, %function\n"
+    "atexit = hoa_atexit_impl\n"
+);
 
 __attribute__((weak)) int __fd_chk(int fd)
 {
