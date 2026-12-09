@@ -82,19 +82,19 @@ jobs:
             # in the jar makes :app:checkDebugDuplicateClasses fail against
             # the real Gradle dependencies.
             python3 - "$i" <<'PY'
-            import sys, zipfile
-            i = sys.argv[1]
-            src = '/tmp/adapter_%s.jar' % i
-            dst = '/tmp/adapter_ohos_%s.jar' % i
-            with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as zout:
-                n = 0
-                for info in zin.infolist():
-                    if info.filename.startswith('ohos/'):
-                        zout.writestr(info, zin.read(info.filename))
-                        n += 1
-            print('filtered', src, '->', dst, n, 'ohos classes')
-            PY
-            cp "/tmp/adapter_ohos_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
+          import sys, zipfile
+          i = sys.argv[1]
+          src = '/tmp/adapter_%s.jar' % i
+          dst = '/tmp/adapter_ohos_%s.jar' % i
+          with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as zout:
+              n = 0
+              for info in zin.infolist():
+                  if info.filename.startswith('ohos/'):
+                      zout.writestr(info, zin.read(info.filename))
+                      n += 1
+          print('filtered', src, '->', dst, n, 'ohos classes')
+          PY
+          cp "/tmp/adapter_ohos_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
           done
           ls -lh "$GITHUB_WORKSPACE/app/libs"
 
@@ -117,4 +117,4 @@ jobs:
         with:
           name: HOA-amcl-debug-apk
           path: out/HOA-amcl-debug.apk
-          compression-level: 0
+          compression-level: 0      compression-level: 0
