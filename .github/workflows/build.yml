@@ -38,13 +38,24 @@ jobs:
           z = zipfile.ZipFile('/tmp/hoa-official.apk')
           out = 'app/src/main/jniLibs/arm64-v8a'
           os.makedirs(out, exist_ok=True)
+          # These libraries are rebuilt from source by app/CMakeLists.txt
+          # (updated stubs).  Keeping the official copies as well makes
+          # mergeDebugNativeLibs fail with DuplicateRelativeFileException.
+          rebuilt = {
+              'libace_napi.z.so',
+              'libhilog_ndk.z.so',
+              'libohaudio.so',
+              'librawfile.z.so',
+              'libbundle_ndk.z.so',
+          }
           n = 0
           for name in z.namelist():
-              if name.startswith('lib/arm64-v8a/') and name.endswith('.so'):
-                  with open(os.path.join(out, os.path.basename(name)), 'wb') as f:
+              base = os.path.basename(name)
+              if name.startswith('lib/arm64-v8a/') and name.endswith('.so') and base not in rebuilt:
+                  with open(os.path.join(out, base), 'wb') as f:
                       f.write(z.read(name))
                   n += 1
-          print('extracted', n, 'prebuilt .so files')
+          print('extracted', n, 'prebuilt .so files (skipped CMake-built stubs)')
           PY
 
       - name: Configure SDK path
