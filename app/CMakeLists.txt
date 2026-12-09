@@ -111,6 +111,24 @@ set_target_properties(hoa_compat PROPERTIES
     LINK_FLAGS "-Wl,-soname,libhoa_compat.so"
 )
 
+# libhoa_paste.so — API 20 pasteboard entry points.
+# HAP libraries that import OH_Pasteboard_* have their DT_NEEDED
+# "libpasteboard.so" rewritten to this name (same byte length) because the
+# prebuilt libpasteboard.so only ships the older NAPI module surface.
+add_library(hoa_paste SHARED src/main/cpp/pasteboard_api20.c)
+set_target_properties(hoa_paste PROPERTIES
+    OUTPUT_NAME "hoa_paste"
+    LINK_FLAGS "-Wl,-soname,libhoa_paste.so -nostartfiles -nostdlib"
+)
+
+# libfileshare.so — minimal @ohos.fileshare NAPI module (OperationMode).
+add_library(fileshare SHARED src/main/cpp/fileshare_napi.c)
+set_target_properties(fileshare PROPERTIES
+    OUTPUT_NAME "fileshare"
+    LINK_FLAGS "-Wl,-soname,libfileshare.so"
+)
+target_link_libraries(fileshare PRIVATE dl)
+
 foreach(hoa_stub_item IN LISTS HOA_OHOS_STUB_LIBS)
     string(REPLACE ":" ";" hoa_stub_pair "${hoa_stub_item}")
     list(GET hoa_stub_pair 0 hoa_stub_lib)
