@@ -38,9 +38,6 @@ jobs:
           z = zipfile.ZipFile('/tmp/hoa-official.apk')
           out = 'app/src/main/jniLibs/arm64-v8a'
           os.makedirs(out, exist_ok=True)
-          # These libraries are rebuilt from source by app/CMakeLists.txt
-          # (updated stubs).  Keeping the official copies as well makes
-          # mergeDebugNativeLibs fail with DuplicateRelativeFileException.
           rebuilt = {
               'libace_napi.z.so',
               'libhilog_ndk.z.so',
@@ -75,12 +72,10 @@ jobs:
           for dex in classes*.dex; do
             i=$((i+1))
             sh "$D2J" --force -o "/tmp/adapter_$i.jar" "$dex" > "/tmp/d2j_$i.log" 2>&1 || {
-              echo "dex2jar failed for $dex"; tail -30 "/tmp/d2j_$i.log"; exit 1;
+              echo "dex2jar failed for $dex"
+              tail -30 "/tmp/d2j_$i.log"
+              exit 1
             }
-            # Keep only ArkUI-X's own adapter classes (ohos.*).  The official
-            # APK also bundles androidx/material/kotlin classes; leaving them
-            # in the jar makes :app:checkDebugDuplicateClasses fail against
-            # the real Gradle dependencies.
             python3 - "$i" <<'PY'
           import sys, zipfile
           i = sys.argv[1]
@@ -94,7 +89,7 @@ jobs:
                       n += 1
           print('filtered', src, '->', dst, n, 'ohos classes')
           PY
-          cp "/tmp/adapter_ohos_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
+            cp "/tmp/adapter_ohos_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
           done
           ls -lh "$GITHUB_WORKSPACE/app/libs"
 
@@ -117,4 +112,4 @@ jobs:
         with:
           name: HOA-amcl-debug-apk
           path: out/HOA-amcl-debug.apk
-          compression-level: 0      compression-level: 0
+          compression-level: 0
