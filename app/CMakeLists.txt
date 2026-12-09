@@ -140,11 +140,4 @@ foreach(hoa_stub_item IN LISTS HOA_OHOS_STUB_LIBS)
         OUTPUT_NAME "${hoa_stub_lib}"
         LINK_FLAGS "-Wl,-soname,lib${hoa_stub_lib}.so -nostartfiles -nostdlib"
     )
-endforeach()   string(REPLACE "." "_" hoa_stub_target "${hoa_stub_lib}")
-    add_library(ohos_stub_${hoa_stub_target} SHARED src/main/cpp/ohos_ndk_stubs.c)
-    target_compile_definitions(ohos_stub_${hoa_stub_target} PRIVATE ${hoa_stub_macro})
-    set_target_properties(ohos_stub_${hoa_stub_target} PROPERTIES
-        OUTPUT_NAME "${hoa_stub_lib}"
-        LINK_FLAGS "-Wl,-soname,lib${hoa_stub_lib}.so -nostartfiles -nostdlib"
-    )
 endforeach()
