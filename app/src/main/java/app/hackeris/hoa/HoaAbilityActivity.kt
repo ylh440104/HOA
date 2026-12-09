@@ -375,11 +375,11 @@ open class HoaAbilityActivity : StageActivity() {
             // libentry / libglfw import the API 20 pasteboard entry points
             // (OH_Pasteboard_*), but the prebuilt libpasteboard.so only ships
             // the older NAPI surface.  Rewrite DT_NEEDED to our own stub.
-            // "libpasteboard.so" and "libhoa_paste.so" are both 15 characters,
+            // "libpasteboard.so" and "libhoapastebd.so" are both 16 bytes,
             // so the .dynstr string can be patched in place.
             if (app.hackeris.hoa.hap.ElfPatchStrings.replaceNeeded(
-                    soFile.absolutePath, "libpasteboard.so", "libhoa_paste.so")) {
-                Log.e(TAG, "preloadNativeDeps: DT_NEEDED libpasteboard.so→libhoa_paste.so in ${soFile.name}")
+                    soFile.absolutePath, "libpasteboard.so", "libhoapastebd.so")) {
+                Log.e(TAG, "preloadNativeDeps: DT_NEEDED libpasteboard.so→libhoapastebd.so in ${soFile.name}")
             }
         }
 
@@ -429,4 +429,5 @@ open class HoaAbilityActivity : StageActivity() {
     companion object {
         private const val TAG = "HOA.Ability"
     }
+}
 }

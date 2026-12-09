@@ -111,14 +111,24 @@ set_target_properties(hoa_compat PROPERTIES
     LINK_FLAGS "-Wl,-soname,libhoa_compat.so"
 )
 
-# libhoa_paste.so — API 20 pasteboard entry points.
+# libhoapastebd.so — API 20 pasteboard entry points.
 # HAP libraries that import OH_Pasteboard_* have their DT_NEEDED
-# "libpasteboard.so" rewritten to this name (same byte length) because the
-# prebuilt libpasteboard.so only ships the older NAPI module surface.
+# "libpasteboard.so" rewritten to this name.  Both names are 16 bytes, which
+# is required because .dynstr entries are patched in place.
 add_library(hoa_paste SHARED src/main/cpp/pasteboard_api20.c)
 set_target_properties(hoa_paste PROPERTIES
-    OUTPUT_NAME "hoa_paste"
-    LINK_FLAGS "-Wl,-soname,libhoa_paste.so -nostartfiles -nostdlib"
+    OUTPUT_NAME "hoapastebd"
+    LINK_FLAGS "-Wl,-soname,libhoapastebd.so -nostartfiles -nostdlib"
+)
+
+# libhh.so — extra libc symbols (atexit, __fd_chk) for the prebuilt libb.so.
+# The workflow patches libb.so's DT_NEEDED "libdl.so" -> "libhh.so" (same
+# byte length) so these symbols are inside libb's dependency closure and
+# therefore visible to every HAP .so that depends on libb.
+add_library(hh SHARED src/main/cpp/hoa_compat.c)
+set_target_properties(hh PROPERTIES
+    OUTPUT_NAME "hh"
+    LINK_FLAGS "-Wl,-soname,libhh.so"
 )
 
 # libfileshare.so — minimal @ohos.fileshare NAPI module (OperationMode).
