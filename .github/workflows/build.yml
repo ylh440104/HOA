@@ -53,6 +53,18 @@ jobs:
                       f.write(z.read(name))
                   n += 1
           print('extracted', n, 'prebuilt .so files (skipped CMake-built stubs)')
+          # ArkUI-X runtime assets (systemres abc/resources/fonts, stub.an, ...)
+          # are required for global ETS classes such as Observed; the repo only
+          # carries a single environment.abc, so take them from the official APK.
+          m = 0
+          for name in z.namelist():
+              if name.startswith('assets/') and not name.endswith('/'):
+                  dst = os.path.join(os.environ['GITHUB_WORKSPACE'], name)
+                  os.makedirs(os.path.dirname(dst), exist_ok=True)
+                  with open(dst, 'wb') as f:
+                      f.write(z.read(name))
+                  m += 1
+          print('extracted', m, 'asset files')
           PY
 
       - name: Build musl bridge (libb.so)
