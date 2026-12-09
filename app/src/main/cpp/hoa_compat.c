@@ -76,15 +76,3 @@ __attribute__((weak)) int OH_Pasteboard_HasType(void *pasteboard, const char *ty
     (void)pasteboard; (void)type;
     return 0;
 }
-t OH_Pasteboard_GetData(void *pasteboard, void **data)
-{
-    (void)pasteboard;
-    if (data) *data = 0;
-    return -1;
-}
-
-__attribute__((weak)) int OH_Pasteboard_HasType(void *pasteboard, const char *type)
-{
-    (void)pasteboard; (void)type;
-    return 0;
-}
