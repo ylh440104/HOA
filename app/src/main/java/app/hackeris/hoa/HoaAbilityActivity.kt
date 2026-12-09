@@ -340,8 +340,23 @@ open class HoaAbilityActivity : StageActivity() {
         }
 
         val nativeAbi = android.os.Build.SUPPORTED_ABIS[0]
+        // Libraries that must NOT be loaded eagerly.
+        //
+        // preloadNativeDeps() runs before ArkUI-X creates the StageAbility, so a
+        // library that aborts in its own initializer kills the whole HAP process
+        // before any UI exists.  libSDL2.so does exactly that: it calls abort()
+        // from its init assertion (SIGABRT at libSDL2.so+0x21f90) when it is
+        // loaded outside a real SDL host.  It is only needed later, by the
+        // Java/JVM side (libjamepad / libsdl2gdx), so it is loaded lazily.
+        val eagerLoadSkip = setOf(
+            "libSDL2.so",
+            "libSDL3.so",
+            "libsdl2gdx.so",
+            "libjamepad.so"
+        )
         val soFiles = libsDir.walkTopDown()
             .filter { it.isFile && it.extension == "so" && it.parentFile?.name == nativeAbi }
+            .filter { it.name !in eagerLoadSkip }
             .toList()
 
         if (soFiles.isEmpty()) {

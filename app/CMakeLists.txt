@@ -73,3 +73,53 @@ target_include_directories(bundle_ndk_z PRIVATE
 
 # libsettings_napi.z.so — now built by ArkUI-X plugins/settings/build_settings.sh
 # and synced via scripts/sync_arkui_x.sh
+
+# ---------------------------------------------------------------------------
+# OHOS NDK system-library stubs
+#
+# A HarmonyOS-built HAP links against OHOS system .so files that do not exist
+# on Android.  Without them dlopen() fails with
+#   library "libnative_window.so" not found: needed by ... in namespace
+# and every HAP native library that depends on them stays unloaded.
+#
+# Each target below produces a real .so whose SONAME matches the OHOS name
+# (libnative_window.so, libudmf.so, ...), so the Android linker can satisfy
+# the DT_NEEDED entries of the HAP libraries.
+#
+# All entry points are fail-safe stubs (return 0/NULL).  They exist to make
+# loading succeed, not to implement the feature.
+# ---------------------------------------------------------------------------
+set(HOA_OHOS_STUB_LIBS
+    native_window:STUB_NATIVE_WINDOW
+    native_image:STUB_NATIVE_IMAGE
+    udmf:STUB_UDMF
+    ace_ndk.z:STUB_ACE_NDK
+    ohhidebug:STUB_HIDEBUG
+    native_display_manager:STUB_DISPLAY_MANAGER
+    native_vsync:STUB_VSYNC
+    ability_access_control:STUB_ABILITY_ACCESS
+    ability_runtime:STUB_ABILITY_RUNTIME
+    ohbattery_info:STUB_BATTERY_INFO
+    qos:STUB_QOS
+)
+
+# libhoa_compat.so — extra libc symbols the prebuilt libb.so does not export
+# (atexit, __fd_chk).  Loaded with System.loadLibrary() before any HAP .so.
+add_library(hoa_compat SHARED src/main/cpp/hoa_compat.c)
+set_target_properties(hoa_compat PROPERTIES
+    OUTPUT_NAME "hoa_compat"
+    LINK_FLAGS "-Wl,-soname,libhoa_compat.so"
+)
+
+foreach(hoa_stub_item IN LISTS HOA_OHOS_STUB_LIBS)
+    string(REPLACE ":" ";" hoa_stub_pair "${hoa_stub_item}")
+    list(GET hoa_stub_pair 0 hoa_stub_lib)
+    list(GET hoa_stub_pair 1 hoa_stub_macro)
+    string(REPLACE "." "_" hoa_stub_target "${hoa_stub_lib}")
+    add_library(ohos_stub_${hoa_stub_target} SHARED src/main/cpp/ohos_ndk_stubs.c)
+    target_compile_definitions(ohos_stub_${hoa_stub_target} PRIVATE ${hoa_stub_macro})
+    set_target_properties(ohos_stub_${hoa_stub_target} PROPERTIES
+        OUTPUT_NAME "${hoa_stub_lib}"
+        LINK_FLAGS "-Wl,-soname,lib${hoa_stub_lib}.so -nostartfiles -nostdlib"
+    )
+endforeach()

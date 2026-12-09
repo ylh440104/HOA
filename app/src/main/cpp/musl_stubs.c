@@ -102,3 +102,36 @@ int bcmp(const void *s1, const void *s2, size_t n)
     return memcmp(s1, s2, n);
 }
 
+// ── atexit ───────────────────────────────────────────────────────────
+//
+// OHOS .so files (libgl4es.so, libamcl_lwjgl_jemalloc.so, ...) have their
+// DT_NEEDED "libc.so" patched to "libb.so".  Every libc symbol they import
+// must therefore exist in libb.so, otherwise dlopen() fails with
+//   cannot locate symbol "atexit"
+// musl implements atexit(), so export a working registration list here.
+// The handlers are not run on process exit (Android terminates without
+// unwinding), but registration must succeed.
+
+#define HOA_ATEXIT_MAX 64
+
+static void (*g_hoa_atexit_handlers[HOA_ATEXIT_MAX])(void);
+static int g_hoa_atexit_count = 0;
+
+int atexit(void (*function)(void))
+{
+    if (function == NULL) return -1;
+    if (g_hoa_atexit_count >= HOA_ATEXIT_MAX) return -1;
+    g_hoa_atexit_handlers[g_hoa_atexit_count++] = function;
+    return 0;
+}
+
+// ── __fd_chk ─────────────────────────────────────────────────────────
+//
+// OHOS musl FORTIFY helper referenced by libcurl.so.  It validates that a
+// file descriptor is in range and returns it unchanged.
+
+int __fd_chk(int fd)
+{
+    return fd;
+}
+

@@ -166,6 +166,10 @@
         __assert_fail;
         bcmp;
 
+        /* symbols referenced after DT_NEEDED libc.so → libb.so patching */
+        atexit;
+        __fd_chk;
+
     local:
         *;
 };

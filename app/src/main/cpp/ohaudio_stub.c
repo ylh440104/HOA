@@ -164,3 +164,192 @@ OH_AudioStream_Result OH_AudioRenderer_Release(OH_AudioRenderer *renderer)
     (void)renderer;
     return AUDIOSTREAM_ERROR_INVALID_PARAM;
 }
+
+/* -------------------------------------------------------------------------
+ * HarmonyOS 6.0 (API 20) additions.
+ *
+ * Newer HAPs use the callback-based OHAudio API and the capturer path.
+ * These were missing, which made dlopen() of libamcl_audio_runtime.so and
+ * libopenal.so fail with:
+ *   cannot locate symbol "OH_AudioStreamBuilder_SetRendererWriteDataCallback"
+ * ------------------------------------------------------------------------- */
+
+typedef struct OH_AudioCapturerStruct OH_AudioCapturer;
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetRendererWriteDataCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetRendererErrorCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetRendererInterruptCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetCapturerInfo(
+        OH_AudioStreamBuilder *builder, int32_t sourceType)
+{
+    (void)builder; (void)sourceType;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetCapturerDeviceChangeCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetCapturerErrorCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetCapturerInterruptCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetCapturerReadDataCallback(
+        OH_AudioStreamBuilder *builder, void *callback, void *userData)
+{
+    (void)builder; (void)callback; (void)userData;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioStreamBuilder_GenerateCapturer(
+        OH_AudioStreamBuilder *builder, OH_AudioCapturer **capturer)
+{
+    (void)builder;
+    if (capturer != ((void*)0))
+        *capturer = ((void*)0);
+    return AUDIOSTREAM_ERROR_SYSTEM;
+}
+
+/* ---- Renderer query / control stubs ---- */
+
+OH_AudioStream_Result OH_AudioRenderer_Flush(OH_AudioRenderer *renderer)
+{
+    (void)renderer;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_Pause(OH_AudioRenderer *renderer)
+{
+    (void)renderer;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_SetVolume(OH_AudioRenderer *renderer, float volume)
+{
+    (void)renderer; (void)volume;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetChannelCount(OH_AudioRenderer *renderer, int32_t *channelCount)
+{
+    (void)renderer;
+    if (channelCount != ((void*)0)) *channelCount = 2;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetSamplingRate(OH_AudioRenderer *renderer, int32_t *samplingRate)
+{
+    (void)renderer;
+    if (samplingRate != ((void*)0)) *samplingRate = 48000;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetSampleFormat(OH_AudioRenderer *renderer, int32_t *sampleFormat)
+{
+    (void)renderer;
+    if (sampleFormat != ((void*)0)) *sampleFormat = AUDIOSTREAM_SAMPLE_S16LE;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetLatencyMode(OH_AudioRenderer *renderer, int32_t *latencyMode)
+{
+    (void)renderer;
+    if (latencyMode != ((void*)0)) *latencyMode = AUDIOSTREAM_LATENCY_MODE_NORMAL;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetCurrentState(OH_AudioRenderer *renderer, int32_t *state)
+{
+    (void)renderer;
+    if (state != ((void*)0)) *state = 0;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetTimestamp(
+        OH_AudioRenderer *renderer, int64_t *framePosition, int64_t *timestamp)
+{
+    (void)renderer;
+    if (framePosition != ((void*)0)) *framePosition = 0;
+    if (timestamp != ((void*)0)) *timestamp = 0;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioRenderer_GetUnderflowCount(
+        OH_AudioRenderer *renderer, uint32_t *underflowCount)
+{
+    (void)renderer;
+    if (underflowCount != ((void*)0)) *underflowCount = 0;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+/* ---- Capturer stubs ---- */
+
+OH_AudioStream_Result OH_AudioCapturer_Start(OH_AudioCapturer *capturer)
+{
+    (void)capturer;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioCapturer_Stop(OH_AudioCapturer *capturer)
+{
+    (void)capturer;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioCapturer_Release(OH_AudioCapturer *capturer)
+{
+    (void)capturer;
+    return AUDIOSTREAM_ERROR_INVALID_PARAM;
+}
+
+OH_AudioStream_Result OH_AudioCapturer_GetChannelCount(OH_AudioCapturer *capturer, int32_t *channelCount)
+{
+    (void)capturer;
+    if (channelCount != ((void*)0)) *channelCount = 1;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioCapturer_GetSamplingRate(OH_AudioCapturer *capturer, int32_t *samplingRate)
+{
+    (void)capturer;
+    if (samplingRate != ((void*)0)) *samplingRate = 48000;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OH_AudioCapturer_GetSampleFormat(OH_AudioCapturer *capturer, int32_t *sampleFormat)
+{
+    (void)capturer;
+    if (sampleFormat != ((void*)0)) *sampleFormat = AUDIOSTREAM_SAMPLE_S16LE;
+    return AUDIOSTREAM_SUCCESS;
+}

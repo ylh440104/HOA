@@ -156,11 +156,34 @@ class HapInstaller(private val context: Context) {
                 val orig = JSONObject(originalJson)
                 for (key in orig.keys()) {
                     val item = orig.optJSONObject(key) ?: continue
-                    if (item.optString("moduleName", "").isEmpty()) {
-                        item.put("moduleName", fullModuleName)
-                    }
-                    if (item.optString("bundleName", "").isEmpty()) {
-                        item.put("bundleName", bundleName)
+                    // Only the module's own entry may carry moduleName/bundleName.
+                    //
+                    // ArkTS resolves the entry record through vm->GetPkgName(moduleName),
+                    // a map keyed by the "moduleName" field of every pkgContextInfo
+                    // entry.  Filling moduleName for *all* entries (the old behaviour)
+                    // made every npm dependency answer to the same module name, so the
+                    // entry record was resolved against an arbitrary dependency:
+                    //
+                    //   &account/src/main/ets/entryability/EntryAbility&
+                    //   instead of
+                    //   &entry/src/main/ets/entryability/EntryAbility&
+                    //
+                    // and modules.abc lookup failed with
+                    //   Cannot find module '&account/...' in ABC, record lookup FAILED
+                    val itemPackage = item.optString("packageName", key)
+                    val itemEntryPath = item.optString("entryPath", "")
+                    val isSelfModule = itemPackage == shortName || itemEntryPath == "src/main/"
+                    if (isSelfModule) {
+                        if (item.optString("moduleName", "").isEmpty()) {
+                            item.put("moduleName", fullModuleName)
+                        }
+                        if (item.optString("bundleName", "").isEmpty()) {
+                            item.put("bundleName", bundleName)
+                        }
+                    } else if (item.optString("moduleName", "") == fullModuleName) {
+                        // Repair entries written by an older installation with the
+                        // buggy "fill every entry" behaviour above.
+                        item.put("moduleName", "")
                     }
                 }
                 orig

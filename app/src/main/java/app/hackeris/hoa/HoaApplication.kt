@@ -67,6 +67,17 @@ class HoaApplication : StageApplication() {
             LogWriter.e(TAG, "System.loadLibrary(\"b\") — FAILED", e)
         }
 
+        // Load the extra libc shims (atexit, __fd_chk) that the prebuilt
+        // libb.so does not export.  HapInstaller rewrites DT_NEEDED
+        // libc.so -> libb.so, so any libc symbol libb.so lacks makes the
+        // HAP .so fail to dlopen ("cannot locate symbol \"atexit\"").
+        try {
+            System.loadLibrary("hoa_compat")
+            LogWriter.e(TAG, "System.loadLibrary(\"hoa_compat\") — SUCCESS")
+        } catch (e: UnsatisfiedLinkError) {
+            LogWriter.e(TAG, "System.loadLibrary(\"hoa_compat\") — FAILED", e)
+        }
+
         // Try explicit native library load first for better error reporting
         try {
             System.loadLibrary("arkui_android")
