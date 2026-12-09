@@ -163,6 +163,7 @@ class HoaApplication : StageApplication() {
         // share files/preference/, files/database/, etc.  We override with the
         // HAP module directory so each HAP gets its own isolated data sandbox.
         redirectStorageToHapModule()
+        ensureSystemDirAlias()
 
         try {
             super.onCreate()
@@ -227,7 +228,32 @@ class HoaApplication : StageApplication() {
     }
 
     /**
-     * Extracts the slot number from a HAP process name like
+     * ArkUI-X resolves the system-resource directory as <filesDir>/files when
+     * the per-HAP storage redirect is active (see
+     * StageApplicationDelegate.setSystemFilesDir(appFilesDir + FILES_DIR)),
+     * while Preload unpacks assets/sys into <filesDir>/sys.
+     *
+     * Without this alias the runtime looks for statemanagement.abc under
+     * <filesDir>/files/systemres/abc, finds nothing, never installs the V2
+     * state-management globals, and ArkTS code fails with:
+     *   ReferenceError: Observed is not defined
+     *
+     * A symlink keeps both paths identical without duplicating ~42 MB.
+     */
+    private fun ensureSystemDirAlias() {
+        val real = File(filesDir, "sys")
+        val alias = File(filesDir, "files")
+        if (alias.exists()) return
+        try {
+            android.system.Os.symlink(real.absolutePath, alias.absolutePath)
+            LogWriter.e(TAG, "ensureSystemDirAlias: ${alias.absolutePath} -> ${real.absolutePath}")
+        } catch (e: Exception) {
+            LogWriter.w(TAG, "ensureSystemDirAlias failed", e)
+        }
+    }
+
+    /**
+     * Extracts the current slot number from a process name like
      * "app.hackeris.hoa:hap3" → 3.  Returns -1 on failure.
      */
     private fun extractSlot(procName: String): Int {
