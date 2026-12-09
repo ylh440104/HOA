@@ -77,19 +77,24 @@ jobs:
             sh "$D2J" --force -o "/tmp/adapter_$i.jar" "$dex" > "/tmp/d2j_$i.log" 2>&1 || {
               echo "dex2jar failed for $dex"; tail -30 "/tmp/d2j_$i.log"; exit 1;
             }
-            # Keep only ArkUI-X's own adapter classes.  The official APK also
-            # bundles androidx/kotlin classes; leaving them in the jar makes
-            # :app:checkDebugDuplicateClasses fail against the real Gradle
-            # dependencies (androidx.core:core etc.).
-            zip -q -d "/tmp/adapter_$i.jar" \
-              'app/hackeris/*' \
-              'android/support/*' \
-              'androidx/*' \
-              'kotlin/*' \
-              'kotlinx/*' \
-              'org/jetbrains/*' \
-              'org/intellij/*' || true
-            cp "/tmp/adapter_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
+            # Keep only ArkUI-X's own adapter classes (ohos.*).  The official
+            # APK also bundles androidx/material/kotlin classes; leaving them
+            # in the jar makes :app:checkDebugDuplicateClasses fail against
+            # the real Gradle dependencies.
+            python3 - "$i" <<'PY'
+            import sys, zipfile
+            i = sys.argv[1]
+            src = '/tmp/adapter_%s.jar' % i
+            dst = '/tmp/adapter_ohos_%s.jar' % i
+            with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as zout:
+                n = 0
+                for info in zin.infolist():
+                    if info.filename.startswith('ohos/'):
+                        zout.writestr(info, zin.read(info.filename))
+                        n += 1
+            print('filtered', src, '->', dst, n, 'ohos classes')
+            PY
+            cp "/tmp/adapter_ohos_$i.jar" "$GITHUB_WORKSPACE/app/libs/arkui_adapter_$i.jar"
           done
           ls -lh "$GITHUB_WORKSPACE/app/libs"
 
