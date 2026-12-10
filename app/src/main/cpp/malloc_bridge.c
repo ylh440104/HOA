@@ -720,6 +720,19 @@ static uintptr_t get_bionic_tp(void)
         block = 0;
     } else {
         block = (uintptr_t)mapped;
+        // Copy the TLS header slots that live BELOW TP from the main thread.
+        //
+        // scudo keeps its per-thread state (TSD) reachable through one of
+        // those negative-offset slots.  A freshly mmap'd block is all zeroes,
+        // so scudo dereferenced NULL and the process died with SIGSEGV right
+        // after "NEW-TLS: ... allocating TLS block".  Seeding the header from
+        // a known-good thread makes those slots at least valid pointers, which
+        // is what we need to get past allocator bootstrap.
+        if (main_bionic_tp) {
+            memcpy((void *)block,
+                   (const void *)(main_bionic_tp - BIONIC_TLS_HEADROOM),
+                   BIONIC_TLS_HEADROOM);
+        }
     }
 
     // Shift TP into the block so scudo's negative-offset reads stay inside.
