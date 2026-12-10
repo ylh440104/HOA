@@ -395,7 +395,6 @@ open class HoaAbilityActivity : StageActivity() {
             // and maps CreateSurfaceOHOS onto vkCreateAndroidSurfaceKHR — so
             // no DT_NEEDED rewrite is needed here.
         }
-
         // Preload the Vulkan shim so libmobilegl finds libvulkan.so already
         // resolved (our copy takes precedence over /system/lib64).
         try {
@@ -404,6 +403,19 @@ open class HoaAbilityActivity : StageActivity() {
         } catch (t: Throwable) {
             Log.w(TAG, "preloadNativeDeps: libvulkan shim unavailable: ${t.message}")
         }
+
+        // ArkUI-X resolves rawfile paths against
+        //   <filesDir>/sys/systemres/resources/rawfile/<name>
+        // instead of the HAP's own resources directory.  Without this link
+        // every RawFile read fails:
+        //   FindRawFile path to realpath error:
+        //     path=.../systemres/resources/rawfile/runtime-catalog/builtin.json
+        //     errno=2
+        // and AMCL's launcher then reports
+        //   JDK 状态检查暂不可用: 无法检查 JDK 恢复状态
+        // because it cannot read runtime-catalog/{builtin,origin,trusted-keys}.json
+        // nor cacert.pem.  Point systemres/rawfile at the running HAP module.
+        linkSystemResRawfile(bundleName, moduleName)
 
         // With RUNPATH=$ORIGIN the linker can walk DT_NEEDED chains
         // transitively, so topological order no longer matters.
@@ -436,6 +448,52 @@ open class HoaAbilityActivity : StageActivity() {
         if (remaining.isNotEmpty()) {
             Log.w(TAG, "preloadNativeDeps: ${remaining.size} .so(s) still unresolved after $pass passes: ${remaining.map { it.name }}")
         }
+    }
+
+    /**
+     * ArkUI-X builds rawfile paths from the *system* resource dir:
+     *
+     *   <filesDir>/sys/systemres/resources/rawfile/<name>
+     *
+     * while a HAP keeps its rawfiles next to its own module:
+     *
+     *   <filesDir>/hap/<bundle>.<module>/resources/rawfile/<name>
+     *
+     * Without the link every RawFile read fails with errno=2 and AMCL's
+     * launcher cannot read runtime-catalog/{builtin,origin,trusted-keys}.json
+     * or cacert.pem, so it reports
+     *   "JDK 状态检查暂不可用: 无法检查 JDK 恢复状态"
+     * and never reaches its main screen.  A symlink bridges the two layouts.
+     */
+    private fun linkSystemResRawfile(bundleName: String, moduleName: String) {
+        val hapRawfile = File(filesDir, "hap/$bundleName.$moduleName/resources/rawfile")
+        if (!hapRawfile.isDirectory) {
+            Log.w(TAG, "linkSystemResRawfile: no rawfile dir at $hapRawfile")
+            return
+        }
+        val sysResDir = File(filesDir, "sys/systemres/resources")
+        if (!sysResDir.isDirectory) {
+            Log.w(TAG, "linkSystemResRawfile: no systemres dir at $sysResDir")
+            return
+        }
+        val link = File(sysResDir, "rawfile")
+        try {
+            // Drop a previous link (it may point at another module's rawfile).
+            if (link.exists() || isSymlink(link)) {
+                link.delete()
+            }
+            android.system.Os.symlink(hapRawfile.absolutePath, link.absolutePath)
+            Log.e(TAG, "linkSystemResRawfile: $link -> ${hapRawfile.absolutePath}")
+        } catch (t: Throwable) {
+            Log.w(TAG, "linkSystemResRawfile failed: ${t.message}")
+        }
+    }
+
+    private fun isSymlink(f: File): Boolean = try {
+        android.system.Os.lstat(f.absolutePath).st_mode and android.system.OsConstants.S_IFMT ==
+            android.system.OsConstants.S_IFLNK
+    } catch (t: Throwable) {
+        false
     }
 
     private fun moduleExists(bundleName: String, moduleName: String): Boolean {
