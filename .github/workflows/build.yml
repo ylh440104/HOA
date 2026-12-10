@@ -169,3 +169,14 @@ jobs:
           name: HOA-amcl-debug-apk
           path: out/HOA-amcl-debug.apk
           compression-level: 0
+      - name: Publish APK to rolling release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh release delete amcl-compat-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create amcl-compat-latest \
+            --title 'HOA AMCL compat (latest)' \
+            --notes "Auto-published from ${{ github.sha }}" \
+            out/HOA-amcl-debug.apk
