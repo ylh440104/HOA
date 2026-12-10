@@ -86,7 +86,6 @@ int elf_patch_libc_to_libb(const char *path)
         }
     }
     if (already_patched) { munmap(map, st.st_size); return 0; }
-
     // Find DT_NEEDED for "libc.so" and replace in-place
     int patched = 0;
     for (Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
@@ -97,6 +96,22 @@ int elf_patch_libc_to_libb(const char *path)
             break;
         }
     }
+
+    // glibc-style "libc.so.6" (9 bytes) cannot be overwritten in place with
+    // the 7-byte "libb.so".  Instead rewrite the string to "libb.so\0" and
+    // leave the trailing "6" as an isolated 1-byte string: the dynamic
+    // linker only follows the DT_NEEDED offset, so the leftover byte is
+    // harmless.  JNA's libjnidispatch*.so need exactly this.
+    for (Elf64_Dyn *d = dyn; d->d_tag != DT_NULL; d++) {
+        if (d->d_tag == DT_NEEDED &&
+            strcmp(dynstr + d->d_un.d_val, "libc.so.6") == 0) {
+            char *p = (char *)dynstr + d->d_un.d_val;
+            memcpy(p, "libb.so", 8);   // writes "libb.so\0", the '6' stays
+            patched = 1;
+            break;
+        }
+    }
+
 
     munmap(map, st.st_size);
     return patched ? 0 : -1;

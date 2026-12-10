@@ -129,6 +129,22 @@ set_target_properties(fileshare PROPERTIES
 )
 target_link_libraries(fileshare PRIVATE dl)
 
+# libvulkan.so — Vulkan shim for OHOS-built HAP libraries.
+#
+# libmobilegl.so has DT_NEEDED "libvulkan.so" AND imports vkCreateSurfaceOHOS,
+# an OHOS-only extension that Android's real libvulkan.so does not export.
+# Because the APK's own lib/arm64-v8a directory takes priority over
+# /system/lib64 in the linker's search order, shipping our shim under the
+# exact SONAME "libvulkan.so" (12 bytes — identical to the NEEDED string)
+# makes it resolve without rewriting any ELF strings.  The shim dlopen()s the
+# system libvulkan for every real entry point.
+add_library(vulkan_ohos SHARED src/main/cpp/vulkan_ohos_shim.c)
+set_target_properties(vulkan_ohos PROPERTIES
+    OUTPUT_NAME "vulkan"
+    LINK_FLAGS "-Wl,-soname,libvulkan.so"
+)
+target_link_libraries(vulkan_ohos PRIVATE dl)
+
 foreach(hoa_stub_item IN LISTS HOA_OHOS_STUB_LIBS)
     string(REPLACE ":" ";" hoa_stub_pair "${hoa_stub_item}")
     list(GET hoa_stub_pair 0 hoa_stub_lib)

@@ -381,6 +381,28 @@ open class HoaAbilityActivity : StageActivity() {
                     soFile.absolutePath, "libpasteboard.so", "libhoapastebd.so")) {
                 Log.e(TAG, "preloadNativeDeps: DT_NEEDED libpasteboard.so→libhoapastebd.so in ${soFile.name}")
             }
+            // JNA's libjnidispatch*.so are glibc-targeted and import
+            // "libc.so.6", which neither bionic nor libb.so provides.  Point
+            // them at libb.so so the whole chain loads.
+            if (app.hackeris.hoa.hap.ElfPatchStrings.replaceNeededShortened(
+                    soFile.absolutePath, "libc.so.6", "libb.so")) {
+                Log.e(TAG, "preloadNativeDeps: DT_NEEDED libc.so.6→libb.so in ${soFile.name}")
+            }
+            // libmobilegl.so imports the whole Vulkan surface AND vkCreateSurfaceOHOS,
+            // an OHOS-only extension Android's libvulkan.so does not export.
+            // The APK ships its own libvulkan.so shim (see CMakeLists.txt),
+            // which re-exports every entry point to the system implementation
+            // and maps CreateSurfaceOHOS onto vkCreateAndroidSurfaceKHR — so
+            // no DT_NEEDED rewrite is needed here.
+        }
+
+        // Preload the Vulkan shim so libmobilegl finds libvulkan.so already
+        // resolved (our copy takes precedence over /system/lib64).
+        try {
+            System.loadLibrary("vulkan")
+            Log.e(TAG, "preloadNativeDeps: preloaded libvulkan.so shim")
+        } catch (t: Throwable) {
+            Log.w(TAG, "preloadNativeDeps: libvulkan shim unavailable: ${t.message}")
         }
 
         // With RUNPATH=$ORIGIN the linker can walk DT_NEEDED chains
