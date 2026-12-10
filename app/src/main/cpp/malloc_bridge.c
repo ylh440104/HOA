@@ -729,9 +729,13 @@ static uintptr_t get_bionic_tp(void)
         // a known-good thread makes those slots at least valid pointers, which
         // is what we need to get past allocator bootstrap.
         if (main_bionic_tp) {
+            // 256 bytes, not the full 4 KiB headroom: main_tp - 4096 can
+            // cross into an unmapped guard page and fault while copying.
+            // 256 stays inside the bionic TLS page and still covers the
+            // slots scudo reads.
             memcpy((void *)block,
-                   (const void *)(main_bionic_tp - BIONIC_TLS_HEADROOM),
-                   BIONIC_TLS_HEADROOM);
+                   (const void *)(main_bionic_tp - 256),
+                   256);
         }
     }
 
@@ -752,10 +756,28 @@ void enter_bionic_alloc(uintptr_t *saved)
 {
     uintptr_t tp;
     __asm__ volatile ("mrs %0, tpidr_el0" : "=r"(tp));
+
+    // Only MUSL threads need the TP swap.  A bionic thread's TP is already
+    // the one scudo expects, and touching it breaks a perfectly healthy
+    // thread — which is exactly what used to happen:
+    //   surfaceCreated -> surfaceChanged(1920x1141) -> ArkUI-X starts its GL
+    //   render thread (a *bionic* Java thread)
+    //   -> malloc_bridge: NEW-TLS: tid=25903 allocating TLS block
+    //   -> Zygote: Process exited due to signal 11
+    //
+    // How to tell them apart: musl's TP points at struct pthread, whose first
+    // field `self` equals the TP value itself (musl's own invariant, see
+    // __pthread_self()/validate_self).  bionic's TP has no such property.
     if (tp == main_bionic_tp) {
         *saved = 0;
         return;
     }
+    if (*(volatile uintptr_t *)tp != tp) {
+        // Not a musl thread — leave its TLS alone.
+        *saved = 0;
+        return;
+    }
+
     *saved = tp;
     uintptr_t bionic_tp = get_bionic_tp();
     __asm__ volatile ("msr tpidr_el0, %0" :: "r"(bionic_tp));
