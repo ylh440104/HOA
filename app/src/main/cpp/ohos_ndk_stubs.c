@@ -207,5 +207,3 @@ int OH_QoS_SetThreadQoS(int32_t qos) { (void)qos; return 0; }
 #else
 #error "ohos_ndk_stubs.c: no STUB_* macro selected"
 #endif
-macro selected"
-#endif
