@@ -869,5 +869,3 @@ void *calloc(size_t m, size_t n)
     leave_bionic_alloc(s);
     return r;
 }
- r;
-}
