@@ -358,13 +358,13 @@ static inline size_t malloc_pad(size_t n) { return n > SIZE_MAX - MALLOC_PADDING
 static inline size_t malloc_pad(size_t n) { return n; }
 #endif
 
-#define BIONIC_TLS_SIZE 4096
+#define BIONIC_TLS_SIZE 8192
 // Headroom in front of the TP pointer.  bionic's scudo and the stack
 // protector read from NEGATIVE offsets of TP (tp[-0x10], tp[-0x18], ...).
-// If TP pointed at the very start of our calloc() block, those accesses
-// would walk off into the preceding chunk and fault.  Placing TP this far
-// into the block keeps every negative access inside our own allocation.
-#define BIONIC_TLS_HEADROOM 1024
+// 1 KiB proved too small on device: the first musl-thread malloc still
+// faulted.  sigreturn/stack-guard regions can be several KiB below TP,
+// so reserve 4 KiB and keep the block itself one big mapped page run.
+#define BIONIC_TLS_HEADROOM 4096
 #define MAX_TLS_ENTRIES 128
 
 static uintptr_t main_bionic_tp;
@@ -868,4 +868,6 @@ void *calloc(size_t m, size_t n)
 #endif
     leave_bionic_alloc(s);
     return r;
+}
+ r;
 }

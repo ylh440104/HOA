@@ -23,16 +23,16 @@ int OH_NativeWindow_NativeWindowHandleOpt(void *window, int code, ...) { (void)w
 int OH_NativeWindow_NativeWindowSetScalingModeV2(void *window, int mode) { (void)window; (void)mode; return 0; }
 
 /* ConsumerSurface — referenced by libmobilegl.so (AMCL's GL backend).
- * These hand an OHOS producer surface to the renderer.  Android has no
- * OHOS buffer queue, so creation returns NULL and callers fall back to
- * their EGL path. */
+ * Symbol names taken verbatim from the .so's UND table:
+ *   OH_ConsumerSurface_Create, OH_ConsumerSurface_SetDefaultSize
+ * Android has no OHOS buffer queue, so creation returns NULL and callers
+ * fall back to their EGL path. */
 void *OH_ConsumerSurface_Create(void) { return NULL; }
-int OH_ConsumerSurface_Destroy(void *surface) { (void)surface; return -1; }
-int OH_ConsumerSurface_SetDefaultUsage(void *surface, uint64_t usage) { (void)surface; (void)usage; return -1; }
-int OH_ConsumerSurface_SetDefaultWidthAndHeight(void *surface, uint64_t width, uint64_t height) {
+int OH_ConsumerSurface_SetDefaultSize(void *surface, uint64_t width, uint64_t height) {
     (void)surface; (void)width; (void)height;
     return -1;
 }
+int OH_ConsumerSurface_SetDefaultUsage(void *surface, uint64_t usage) { (void)surface; (void)usage; return -1; }
 int OH_ConsumerSurface_AcquireBuffer(void *surface, void **buffer, int *fenceFd) {
     (void)surface;
     if (buffer) *buffer = NULL;
@@ -40,7 +40,7 @@ int OH_ConsumerSurface_AcquireBuffer(void *surface, void **buffer, int *fenceFd)
     return -1;
 }
 int OH_ConsumerSurface_ReleaseBuffer(void *surface, void *buffer) { (void)surface; (void)buffer; return -1; }
-int OH_ConsumerSurface_IsSupported(void *surface) { (void)surface; return 0; }
+int OH_ConsumerSurface_Destroy(void *surface) { (void)surface; return -1; }
 
 #elif defined(STUB_NATIVE_IMAGE)
 /* libnative_image.so */
@@ -112,8 +112,39 @@ int32_t OH_NativeXComponent_RegisterUIInputEventCallback(void *component, void *
 }
 
 #elif defined(STUB_HIDEBUG)
-/* libohhidebug.so */
-int OH_HiDebug_GetSystemMemInfo(void *memInfo) { (void)memInfo; return 0; }
+/* libohhidebug.so
+ *
+ * OH_HiDebug_GetSystemMemInfo fills an OH_HiDebug_SystemMemInfo struct.
+ * AMCL's launcher (MC_LAUNCHER) calls it to pick a Java heap cap; when the
+ * call reports "empty" it falls back to parsing /proc/meminfo inside a
+ * musl-thread, which is where the SIGSEGV surfaced.  Fill the struct with
+ * plausible values and return success so the fallback never runs.
+ *
+ * Layout (OHOS API 20), 7 x uint32/uint64 counters; total == MemTotal.
+ */
+struct HoahiDebugMemInfo {
+    uint64_t total;
+    uint64_t free;
+    uint64_t available;
+    uint64_t buffer;
+    uint64_t cached;
+    uint64_t swapTotal;
+    uint64_t swapFree;
+};
+
+int OH_HiDebug_GetSystemMemInfo(void *memInfo)
+{
+    struct HoahiDebugMemInfo *mi = (struct HoahiDebugMemInfo *)memInfo;
+    if (mi == NULL) return -1;
+    mi->total = 4ULL * 1024 * 1024 * 1024;       /* 4 GiB */
+    mi->free = 1024ULL * 1024 * 1024;            /* 1 GiB */
+    mi->available = 2ULL * 1024 * 1024 * 1024;   /* 2 GiB */
+    mi->buffer = 64ULL * 1024 * 1024;
+    mi->cached = 512ULL * 1024 * 1024;
+    mi->swapTotal = 0;
+    mi->swapFree = 0;
+    return 0;
+}
 
 #elif defined(STUB_DISPLAY_MANAGER)
 /* libnative_display_manager.so */
@@ -175,4 +206,6 @@ int OH_QoS_SetThreadQoS(int32_t qos) { (void)qos; return 0; }
 
 #else
 #error "ohos_ndk_stubs.c: no STUB_* macro selected"
+#endif
+macro selected"
 #endif
