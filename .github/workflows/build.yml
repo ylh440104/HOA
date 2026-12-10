@@ -158,13 +158,14 @@ jobs:
           chmod +x gradlew
           free -m || true
           grep jvmargs gradle.properties || true
+          set -o pipefail
           ./gradlew assembleDebug --stacktrace 2>&1 | tail -150
 
       - name: Collect APK
         run: |
           mkdir -p out
-          find app/build/outputs/apk -name '*.apk' -print
-          apk=$(find app/build/outputs/apk -name '*.apk' | head -1)
+          find . -name '*.apk' -not -path './out/*' -print
+          apk=$(find . -name '*.apk' -not -path './out/*' | head -1)
           if [ -z "$apk" ]; then echo 'no APK produced'; exit 1; fi
           cp "$apk" out/HOA-amcl-debug.apk
           ls -lh out
