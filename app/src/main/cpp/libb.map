@@ -71,6 +71,8 @@
         __setjmp;
 
         /* errno */
+        __errno_location;
+        ___errno_location;
 
         /* malloc bridge entry points */
         __libc_malloc_impl;

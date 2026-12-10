@@ -333,4 +333,8 @@ static void __musl_bridge_init(void)
     // musl-created thread where dlsym(RTLD_NEXT) chokes on TLS setup →
     // SIGSEGV.  Doing it here avoids the race entirely.
     bionic_errno_loc = (int *(*)(void))dlsym(RTLD_NEXT, "__errno_location");
+    if (!bionic_errno_loc)
+        bionic_errno_loc = (int *(*)(void))dlsym(RTLD_DEFAULT, "__errno_location");
+    if (!bionic_errno_loc)
+        bionic_errno_loc = (int *(*)(void))dlsym(RTLD_NEXT, "___errno_location");
 }
