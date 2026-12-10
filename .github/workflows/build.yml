@@ -159,7 +159,7 @@ jobs:
           free -m || true
           grep jvmargs gradle.properties || true
           set -o pipefail
-          ./gradlew assembleDebug --stacktrace 2>&1 | tail -150
+          ./gradlew assembleDebug 2>&1 | grep -E "^(e:|w:|[0-9]+:)|error:|BUILD" | head -60
 
       - name: Collect APK
         run: |

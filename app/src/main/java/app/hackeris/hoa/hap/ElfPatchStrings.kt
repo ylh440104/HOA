@@ -32,8 +32,10 @@ object ElfPatchStrings {
      */
     fun replaceNeededShortened(path: String, oldName: String, newName: String): Boolean {
         if (newName.length > oldName.length) return false
-        val padding = "\u0000".repeat(oldName.length - newName.length)
-        return replaceRaw(path, oldName, newName + padding)
+        val padded = StringBuilder(oldName.length)
+        padded.append(newName)
+        repeat(oldName.length - newName.length) { padded.append('\u0000') }
+        return replaceRaw(path, oldName, padded.toString())
     }
 
     private fun replaceRaw(path: String, oldName: String, newName: String): Boolean {
