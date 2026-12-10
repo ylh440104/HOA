@@ -142,10 +142,3 @@ int unlink(const char *path)
     return r;
 }
 
-int rename(const char *oldpath, const char *newpath)
-{
-    int r = real_rename ? real_rename(oldpath, newpath) : -1;
-    if (r != 0) FSLOG("rename FAIL(%d) %s -> %s", errno,
-                      oldpath ? oldpath : "(null)", newpath ? newpath : "(null)");
-    return r;
-}

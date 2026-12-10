@@ -180,7 +180,6 @@
         lstat;
         write;
         unlink;
-        rename;
 
         /* musl/BSD symbols bionic lacks but HAP .so files import.
          * e.g. libamcl_lwjgl_jemalloc.so references issetugid. */
