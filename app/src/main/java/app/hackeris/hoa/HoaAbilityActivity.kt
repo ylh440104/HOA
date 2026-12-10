@@ -382,11 +382,11 @@ open class HoaAbilityActivity : StageActivity() {
                 Log.e(TAG, "preloadNativeDeps: DT_NEEDED libpasteboard.so→libhoapastebd.so in ${soFile.name}")
             }
             // JNA's libjnidispatch*.so are glibc-targeted and import
-            // "libc.so.6", which neither bionic nor libb.so provides.  Point
-            // them at libb.so so the whole chain loads.
+            // "libc.so.6" (glibc).  Point it at bionic libc.so, which has every
+            // libc symbol JNA needs (memcpy, strlen, ...).
             if (app.hackeris.hoa.hap.ElfPatchStrings.replaceNeededShortened(
-                    soFile.absolutePath, "libc.so.6", "libb.so")) {
-                Log.e(TAG, "preloadNativeDeps: DT_NEEDED libc.so.6→libb.so in ${soFile.name}")
+                    soFile.absolutePath, "libc.so.6", "libc.so")) {
+                Log.e(TAG, "preloadNativeDeps: DT_NEEDED libc.so.6→libc.so in ${soFile.name}")
             }
             // libmobilegl.so imports the whole Vulkan surface AND vkCreateSurfaceOHOS,
             // an OHOS-only extension Android's libvulkan.so does not export.
@@ -399,8 +399,8 @@ open class HoaAbilityActivity : StageActivity() {
         // Preload the Vulkan shim so libmobilegl finds libvulkan.so already
         // resolved (our copy takes precedence over /system/lib64).
         try {
-            System.loadLibrary("vulkan")
-            Log.e(TAG, "preloadNativeDeps: preloaded libvulkan.so shim")
+            System.loadLibrary("vulkan_ohos")
+            Log.e(TAG, "preloadNativeDeps: preloaded libvulkan_ohos.so shim")
         } catch (t: Throwable) {
             Log.w(TAG, "preloadNativeDeps: libvulkan shim unavailable: ${t.message}")
         }

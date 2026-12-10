@@ -8,6 +8,8 @@
 #include <execinfo.h>
 #include <string.h>
 #include <sys/syscall.h>
+#include <sys/mman.h>
+#include <errno.h>
 #include <linux/futex.h>
 #include <android/log.h>
 
@@ -691,14 +693,34 @@ static uintptr_t get_bionic_tp(void)
     // no other thread can concurrently use main_bionic_tp with scudo.
     uintptr_t saved, block;
     __asm__ volatile ("mrs %0, tpidr_el0" : "=r"(saved));
-    __asm__ volatile ("msr tpidr_el0, %0" :: "r"(main_bionic_tp));
 
     int total = tls_count;
     BRIDGE_LOG("NEW-TLS: tid=%d allocating TLS block (total=%d -> %d, saved_tp=0x%lx main_tp=0x%lx)",
                tid, total, total + 1, (unsigned long)saved, (unsigned long)main_bionic_tp);
 
-    block = (uintptr_t)real_calloc(1, BIONIC_TLS_SIZE);
-    __asm__ volatile ("msr tpidr_el0, %0" :: "r"(saved));
+    // NOTE: this block is allocated with mmap(), NOT real_calloc().
+    //
+    // The previous version did:
+    //     msr tpidr_el0, main_bionic_tp
+    //     block = real_calloc(1, BIONIC_TLS_SIZE)
+    // i.e. it borrowed the MAIN thread's TLS while calling scudo from a
+    // *different* thread, hoping scudo would not notice.  It does: scudo
+    // dereferences per-thread state hanging off TP, and on this device the
+    // very first allocation done that way died with SIGSEGV
+    //   (logcat: "NEW-TLS: tid=15859 allocating TLS block" immediately
+    //    followed by "exited due to signal 11").
+    //
+    // mmap() is a plain syscall: it never touches TP, never enters scudo and
+    // cannot crash this way.  The pages are zero-filled, which is exactly
+    // what the synthetic TLS block needs.
+    void *mapped = mmap(NULL, BIONIC_TLS_SIZE, PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mapped == MAP_FAILED) {
+        BRIDGE_LOG("NEW-TLS: tid=%d mmap failed (errno=%d), falling back to main TP", tid, errno);
+        block = 0;
+    } else {
+        block = (uintptr_t)mapped;
+    }
 
     // Shift TP into the block so scudo's negative-offset reads stay inside.
     if (block) block += BIONIC_TLS_HEADROOM;

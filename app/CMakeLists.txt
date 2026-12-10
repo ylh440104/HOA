@@ -140,8 +140,8 @@ target_link_libraries(fileshare PRIVATE dl)
 # system libvulkan for every real entry point.
 add_library(vulkan_ohos SHARED src/main/cpp/vulkan_ohos_shim.c)
 set_target_properties(vulkan_ohos PROPERTIES
-    OUTPUT_NAME "vulkan"
-    LINK_FLAGS "-Wl,-soname,libvulkan.so"
+    OUTPUT_NAME "vulkan_ohos"
+    LINK_FLAGS "-Wl,-soname,libvulkan_ohos.so"
 )
 target_link_libraries(vulkan_ohos PRIVATE dl)
 
