@@ -76,3 +76,37 @@ __attribute__((weak)) int OH_Pasteboard_HasType(void *pasteboard, const char *ty
     (void)pasteboard; (void)type;
     return 0;
 }
+
+/*
+ * Proxy environment injection.
+ *
+ * ArkUI-X's @ohos.net.http (libcurl) cannot resolve hostnames on Android:
+ * every request fails with
+ *   [DnsFail] Could not resolve hostname
+ * even though the platform resolver works (the device runs a Clash-style
+ * proxy with fake-ip DNS at 127.0.0.1:7890).  libcurl on this build does its
+ * own resolution and never asks bionic, so it has no usable nameserver.
+ *
+ * libcurl does honour the standard proxy environment variables, and its HTTP
+ * proxy path lets the proxy do the name resolution.  This JNI hook lets the
+ * Java side (HoaApplication) publish http_proxy / https_proxy / all_proxy
+ * before any HAP code runs.
+ */
+#include <jni.h>
+#include <stdlib.h>
+#include <string.h>
+
+JNIEXPORT void JNICALL
+Java_app_hackeris_hoa_NativeEnv_set(JNIEnv *env, jclass clazz, jstring key, jstring value)
+{
+    (void)clazz;
+    if (key == NULL || value == NULL) return;
+
+    const char *k = (*env)->GetStringUTFChars(env, key, NULL);
+    const char *v = (*env)->GetStringUTFChars(env, value, NULL);
+    if (k != NULL && v != NULL) {
+        setenv(k, v, 1);
+    }
+    if (k != NULL) (*env)->ReleaseStringUTFChars(env, key, k);
+    if (v != NULL) (*env)->ReleaseStringUTFChars(env, value, v);
+}

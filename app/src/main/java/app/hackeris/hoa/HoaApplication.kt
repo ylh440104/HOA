@@ -73,7 +73,9 @@ class HoaApplication : StageApplication() {
         // HAP .so fail to dlopen ("cannot locate symbol \"atexit\"").
         try {
             System.loadLibrary("hoa_compat")
+            applyProxyEnvIfAvailable()
             LogWriter.e(TAG, "System.loadLibrary(\"hoa_compat\") — SUCCESS")
+
         } catch (e: UnsatisfiedLinkError) {
             LogWriter.e(TAG, "System.loadLibrary(\"hoa_compat\") — FAILED", e)
         }
@@ -240,6 +242,48 @@ class HoaApplication : StageApplication() {
      *
      * A symlink keeps both paths identical without duplicating ~42 MB.
      */
+    /**
+     * Publish http_proxy / https_proxy / all_proxy for the HAP process.
+     *
+     * ArkUI-X's @ohos.net.http (libcurl) resolves hostnames itself instead of
+     * asking bionic, so on Android every request fails with
+     *   [DnsFail] Could not resolve hostname
+     * and AMCL cannot download its runtime (LWJGL, JDK, runtime-catalog).
+     *
+     * libcurl honours the standard proxy variables, and routing through a
+     * local HTTP proxy also hands name resolution to the proxy.  We probe the
+     * usual local proxy ports and set the variables on first hit.
+     */
+    private fun applyProxyEnvIfAvailable() {
+        val candidates = intArrayOf(7890, 7891, 10809, 10808, 1080, 8889, 8080)
+        val port = candidates.firstOrNull { p ->
+            try {
+                java.net.Socket().use { s ->
+                    s.connect(java.net.InetSocketAddress("127.0.0.1", p), 120)
+                    true
+                }
+            } catch (t: Throwable) {
+                false
+            }
+        }
+        if (port == null) {
+            LogWriter.w(TAG, "applyProxyEnv: no local HTTP proxy found")
+            return
+        }
+        val url = "http://127.0.0.1:$port"
+        try {
+            NativeEnv.set("http_proxy", url)
+            NativeEnv.set("https_proxy", url)
+            NativeEnv.set("HTTP_PROXY", url)
+            NativeEnv.set("HTTPS_PROXY", url)
+            NativeEnv.set("all_proxy", url)
+            NativeEnv.set("no_proxy", "127.0.0.1,localhost")
+            LogWriter.e(TAG, "applyProxyEnv: proxy=$url applied")
+        } catch (t: Throwable) {
+            LogWriter.w(TAG, "applyProxyEnv failed: ${t.message}")
+        }
+    }
+
     private fun ensureSystemDirAlias() {
         val real = File(filesDir, "sys")
         val alias = File(filesDir, "files")
