@@ -163,7 +163,10 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/*.apk out/HOA-amcl-debug.apk
+          find app/build/outputs/apk -name '*.apk' -print
+          apk=$(find app/build/outputs/apk -name '*.apk' | head -1)
+          if [ -z "$apk" ]; then echo 'no APK produced'; exit 1; fi
+          cp "$apk" out/HOA-amcl-debug.apk
           ls -lh out
 
       - name: Upload APK
