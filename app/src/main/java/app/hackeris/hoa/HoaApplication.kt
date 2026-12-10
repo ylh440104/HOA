@@ -255,23 +255,32 @@ class HoaApplication : StageApplication() {
      * usual local proxy ports and set the variables on first hit.
      */
     private fun applyProxyEnvIfAvailable() {
+        // The probe must NOT run on the main thread: Android throws
+        // NetworkOnMainThreadException for any socket connect there, which is
+        // why the first version always reported "no local HTTP proxy found".
         val candidates = intArrayOf(7890, 7891, 10809, 10808, 1080, 8889, 8080)
-        val port = candidates.firstOrNull { p ->
-            try {
-                java.net.Socket().use { s ->
-                    s.connect(java.net.InetSocketAddress("127.0.0.1", p), 1200)
-                    true
+        var port: Int? = null
+        val worker = Thread {
+            port = candidates.firstOrNull { p ->
+                try {
+                    java.net.Socket().use { s ->
+                        s.connect(java.net.InetSocketAddress("127.0.0.1", p), 800)
+                        true
+                    }
+                } catch (t: Throwable) {
+                    false
                 }
-            } catch (t: Throwable) {
-                if (p == 7890) LogWriter.w(TAG, "proxy probe 7890 failed: " + t.javaClass.simpleName + ": " + t.message)
-                false
             }
         }
-        if (port == null) {
+        worker.start()
+        worker.join(3000)
+
+        val found = port
+        if (found == null) {
             LogWriter.w(TAG, "applyProxyEnv: no local HTTP proxy found")
             return
         }
-        val url = "http://127.0.0.1:$port"
+        val url = "http://127.0.0.1:$found"
         try {
             NativeEnv.set("http_proxy", url)
             NativeEnv.set("https_proxy", url)
