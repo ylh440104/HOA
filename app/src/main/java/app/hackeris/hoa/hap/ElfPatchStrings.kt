@@ -72,31 +72,3 @@ object ElfPatchStrings {
         }
     }
 }
-s.size != newBytes.size) return false
-            var replacements = 0
-            var i = 0
-            while (i <= bytes.size - oldBytes.size) {
-                var match = true
-                for (j in oldBytes.indices) {
-                    if (bytes[i + j] != oldBytes[j]) {
-                        match = false
-                        break
-                    }
-                }
-                if (match) {
-                    System.arraycopy(newBytes, 0, bytes, i, newBytes.size)
-                    replacements++
-                    i += oldBytes.size
-                } else {
-                    i++
-                }
-            }
-            if (replacements > 0) {
-                file.writeBytes(bytes)
-            }
-            replacements > 0
-        } catch (e: Exception) {
-            false
-        }
-    }
-}
