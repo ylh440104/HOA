@@ -203,6 +203,7 @@ BRIDGE_SRCS := \
     $(SRCDIR)/clone_bridge.c \
     $(SRCDIR)/musl_stubs.c \
     $(SRCDIR)/musl_missing_syms.c \
+    $(SRCDIR)/fs_trace.c \
     $(SRCDIR)/elf_patch.c \
     $(SRCDIR)/elf_patch_jni.c \
     $(SRCDIR)/signal_bridge.c \
