@@ -227,8 +227,8 @@ class HoaApplication : StageApplication() {
 
         StageApplicationDelegate.sModuleDataDir = contentDir
         try {
-            NativeEnv.set("HOA_HAP_ROOT", contentDir.absolutePath)
-            LogWriter.e(TAG, "HOA_HAP_ROOT=" + contentDir.absolutePath)
+            NativeEnv.set("HOA_HAP_ROOT", contentDir)
+            LogWriter.e(TAG, "HOA_HAP_ROOT=" + contentDir)
         } catch (t: Throwable) {
             LogWriter.w(TAG, "set HOA_HAP_ROOT failed: " + t.message)
         }
