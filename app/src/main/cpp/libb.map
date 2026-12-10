@@ -170,6 +170,11 @@
         atexit;
         __fd_chk;
 
+        /* musl/BSD symbols bionic lacks but HAP .so files import.
+         * e.g. libamcl_lwjgl_jemalloc.so references issetugid. */
+        issetugid;
+        secure_getenv;
+
     local:
         *;
 };

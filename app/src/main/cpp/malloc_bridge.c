@@ -358,7 +358,13 @@ static inline size_t malloc_pad(size_t n) { return n > SIZE_MAX - MALLOC_PADDING
 static inline size_t malloc_pad(size_t n) { return n; }
 #endif
 
-#define BIONIC_TLS_SIZE 64
+#define BIONIC_TLS_SIZE 4096
+// Headroom in front of the TP pointer.  bionic's scudo and the stack
+// protector read from NEGATIVE offsets of TP (tp[-0x10], tp[-0x18], ...).
+// If TP pointed at the very start of our calloc() block, those accesses
+// would walk off into the preceding chunk and fault.  Placing TP this far
+// into the block keeps every negative access inside our own allocation.
+#define BIONIC_TLS_HEADROOM 1024
 #define MAX_TLS_ENTRIES 128
 
 static uintptr_t main_bionic_tp;
@@ -693,6 +699,9 @@ static uintptr_t get_bionic_tp(void)
 
     block = (uintptr_t)real_calloc(1, BIONIC_TLS_SIZE);
     __asm__ volatile ("msr tpidr_el0, %0" :: "r"(saved));
+
+    // Shift TP into the block so scudo's negative-offset reads stay inside.
+    if (block) block += BIONIC_TLS_HEADROOM;
 
     if (block && tls_count < MAX_TLS_ENTRIES) {
         tls_table[tls_count].tid = tid;

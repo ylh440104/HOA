@@ -22,6 +22,26 @@ int OH_NativeWindow_NativeObjectUnreference(void *object) { (void)object; return
 int OH_NativeWindow_NativeWindowHandleOpt(void *window, int code, ...) { (void)window; (void)code; return 0; }
 int OH_NativeWindow_NativeWindowSetScalingModeV2(void *window, int mode) { (void)window; (void)mode; return 0; }
 
+/* ConsumerSurface — referenced by libmobilegl.so (AMCL's GL backend).
+ * These hand an OHOS producer surface to the renderer.  Android has no
+ * OHOS buffer queue, so creation returns NULL and callers fall back to
+ * their EGL path. */
+void *OH_ConsumerSurface_Create(void) { return NULL; }
+int OH_ConsumerSurface_Destroy(void *surface) { (void)surface; return -1; }
+int OH_ConsumerSurface_SetDefaultUsage(void *surface, uint64_t usage) { (void)surface; (void)usage; return -1; }
+int OH_ConsumerSurface_SetDefaultWidthAndHeight(void *surface, uint64_t width, uint64_t height) {
+    (void)surface; (void)width; (void)height;
+    return -1;
+}
+int OH_ConsumerSurface_AcquireBuffer(void *surface, void **buffer, int *fenceFd) {
+    (void)surface;
+    if (buffer) *buffer = NULL;
+    if (fenceFd) *fenceFd = -1;
+    return -1;
+}
+int OH_ConsumerSurface_ReleaseBuffer(void *surface, void *buffer) { (void)surface; (void)buffer; return -1; }
+int OH_ConsumerSurface_IsSupported(void *surface) { (void)surface; return 0; }
+
 #elif defined(STUB_NATIVE_IMAGE)
 /* libnative_image.so */
 void *OH_NativeImage_AcquireNativeWindow(void *image) { (void)image; return NULL; }
