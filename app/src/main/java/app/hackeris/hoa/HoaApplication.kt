@@ -259,10 +259,11 @@ class HoaApplication : StageApplication() {
         val port = candidates.firstOrNull { p ->
             try {
                 java.net.Socket().use { s ->
-                    s.connect(java.net.InetSocketAddress("127.0.0.1", p), 120)
+                    s.connect(java.net.InetSocketAddress("127.0.0.1", p), 1200)
                     true
                 }
             } catch (t: Throwable) {
+                if (p == 7890) LogWriter.w(TAG, "proxy probe 7890 failed: " + t.javaClass.simpleName + ": " + t.message)
                 false
             }
         }
